@@ -40,6 +40,12 @@
   .examples { color:var(--muted); font-size:26px; line-height:1.7; margin-top:16px; }
   input[type=checkbox] { width:32px; height:32px; }
   .ev { align-items:baseline; }
+  .ev.can { cursor:pointer; }
+  .ev.can:active { opacity:.6; }
+  .ev .lock { color:var(--muted); font-size:24px; margin-left:auto; flex-shrink:0; }
+  .edit { padding:6px 0 14px; border-bottom:1px solid var(--border); }
+  .edit .two { display:flex; gap:8px; }
+  .edit .two button { margin-top:8px; }
   .daynav { display:flex; gap:8px; margin-top:28px; align-items:center; }
   .daynav button { margin:0; width:auto; flex:none; font-size:30px; padding:8px 22px; }
   .daynav button.go { flex:1; }
@@ -286,7 +292,8 @@ async function loadToday() {
     if (!cals.length) cals.push({ id: 'primary', backgroundColor: '#007aff' });
     const results = await Promise.all(cals.map(c =>
       gapi(`${BASE}/calendars/${encodeURIComponent(c.id)}/events?${q}`)
-        .then(d => (d.items || []).map(e => ({ ...e, _color: c.backgroundColor })))
+        .then(d => (d.items || []).map(e => ({ ...e, _color: c.backgroundColor, _cal: c.id,
+          _canEdit: c.id === 'primary' || c.accessRole === 'owner' || c.accessRole === 'writer' })))
         .catch(() => [])  // 某個日曆讀不到就略過
     ));
     if (my !== loadSeq) return;  // 已經換到別天了
@@ -307,8 +314,12 @@ function mergeEvents(items) {
     .map(e => ({
       title: e.summary || '（無標題）',
       time: e.start.dateTime ? new Date(e.start.dateTime) : null,
-      color: e._color
+      end: e.end && e.end.dateTime ? new Date(e.end.dateTime) : null,
+      date: e.start.date || '', endDate: e.end && e.end.date || '',
+      color: e._color, id: e.id, cal: e._cal,
+      canEdit: e._canEdit && !e.locked && (!e.organizer || e.organizer.self || e.guestsCanModify === true)
     }))
+    .sort((a, b) => b.canEdit - a.canEdit)  // 重複的事件留下可以改的那一個
     .filter(e => {
       const k = e.title + '|' + (e.time ? e.time.getTime() : 'allday');
       if (seen.has(k)) return false;
@@ -327,8 +338,67 @@ function renderToday() {
     t.textContent = e.time ? `${pad(e.time.getHours())}:${pad(e.time.getMinutes())}` : '全天';
     const n = document.createElement('div'); n.textContent = e.title;
     if (e.color) n.style.cssText = `border-left:4px solid ${e.color};padding-left:8px`;
-    row.append(t, n); box.append(row);
+    if (e.canEdit) { row.classList.add('can'); row.title = '點一下修改'; row.onclick = () => openEdit(e, row); }
+    else row.dataset.lock = '1';
+    row.append(t, n);
+    if (row.dataset.lock) { const l = document.createElement('span'); l.className = 'lock'; l.textContent = '🔒'; l.title = '這個日曆只能看，不能改'; row.append(l); }
+    box.append(row);
   }
+}
+
+// ---------- 點行程修改 ----------
+function openEdit(e, row) {
+  const old = document.querySelector('.edit');
+  if (old) { const same = old.previousSibling === row; old.remove(); if (same) return; }
+  const durMin = e.time && e.end ? Math.round((e.end - e.time) / 60000) : 60;
+  const f = document.createElement('div'); f.className = 'edit';
+  f.innerHTML = `
+    <div class="row"><label>事件</label><input class="e-title"></div>
+    <div class="row"><label>日期</label><input class="e-date" type="date"></div>
+    <div class="row"><label>時間</label><input class="e-time" type="time"></div>
+    <div class="row"><label>長度</label><input class="e-dur" type="number" min="5" step="15"><span style="color:var(--muted)">分鐘</span></div>
+    <div class="row"><label>全天</label><input class="e-allday" type="checkbox" style="flex:none"></div>
+    <div class="two"><button class="e-save">儲存修改</button><button class="e-cancel secondary">取消</button></div>`;
+  const q = c => f.querySelector(c);
+  q('.e-title').value = e.title === '（無標題）' ? '' : e.title;
+  q('.e-date').value = e.time ? ymd(e.time) : e.date;
+  q('.e-time').value = e.time ? `${pad(e.time.getHours())}:${pad(e.time.getMinutes())}` : '';
+  q('.e-dur').value = durMin > 0 ? durMin : 60;
+  q('.e-allday').checked = !e.time;
+  q('.e-time').oninput = () => { if (q('.e-time').value) q('.e-allday').checked = false; };
+  q('.e-cancel').onclick = () => f.remove();
+  q('.e-save').onclick = async () => {
+    const title = q('.e-title').value.trim() || '新事件';
+    const date = q('.e-date').value || ymd(viewDate);
+    const allday = q('.e-allday').checked || !q('.e-time').value;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const [Y, M, D] = date.split('-').map(Number);
+    let body;
+    if (allday) {
+      // 原本是好幾天的全天事件就保留天數
+      let days = 1;
+      if (!e.time && e.date && e.endDate) { const [a, b, c] = e.date.split('-').map(Number), [x, y, z] = e.endDate.split('-').map(Number); days = Math.max(1, Math.round((new Date(x, y-1, z) - new Date(a, b-1, c)) / 86400000)); }
+      body = { summary: title, start: { date, dateTime: null }, end: { date: ymd(new Date(Y, M-1, D + days)), dateTime: null } };
+    } else {
+      const [h, mi] = q('.e-time').value.split(':').map(Number);
+      const st = new Date(Y, M-1, D, h, mi);
+      const en = new Date(st.getTime() + (+q('.e-dur').value || 60) * 60000);
+      body = { summary: title, start: { dateTime: st.toISOString(), timeZone: tz, date: null }, end: { dateTime: en.toISOString(), timeZone: tz, date: null } };
+    }
+    q('.e-save').disabled = true; q('.e-save').textContent = '儲存中…';
+    try {
+      await gapi(`${BASE}/calendars/${encodeURIComponent(e.cal || 'primary')}/events/${encodeURIComponent(e.id)}`, { method: 'PATCH', body: JSON.stringify(body) });
+      $('toast').textContent = `✓ 已修改：${title}`;
+      setTimeout(() => $('toast').textContent = '', 3000);
+      viewDate = new Date(Y, M-1, D);  // 改到別天就跟著跳過去
+      loadToday();
+    } catch (err) {
+      alert('修改失敗：' + err.message);
+      q('.e-save').disabled = false; q('.e-save').textContent = '儲存修改';
+    }
+  };
+  row.after(f);
+  q('.e-title').focus();
 }
 
 // ---------- 語音播報 ----------
