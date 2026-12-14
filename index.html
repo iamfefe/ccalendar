@@ -40,6 +40,11 @@
   .examples { color:var(--muted); font-size:26px; line-height:1.7; margin-top:16px; }
   input[type=checkbox] { width:32px; height:32px; }
   .ev { align-items:baseline; }
+  .daynav { display:flex; gap:8px; margin-top:28px; align-items:center; }
+  .daynav button { margin:0; width:auto; flex:none; font-size:30px; padding:8px 22px; }
+  .daynav button.go { flex:1; }
+  .daynav input { flex:1; min-width:0; font-size:28px; padding:8px; border-radius:10px;
+    border:1px solid var(--border); background:var(--card); color:var(--fg); }
 </style>
 </head>
 <body>
@@ -49,7 +54,7 @@
 
   <div id="signedOut">
     <button id="signin">登入 Google 日曆</button>
-    <p class="hint" style="margin-top:8px">登入後才能直接新增事件和讀取今天的行程</p>
+    <p class="hint" style="margin-top:8px">登入後才能直接新增事件和讀取行程</p>
   </div>
 
   <div id="signedIn" hidden>
@@ -66,7 +71,12 @@
     <button id="add">加入 Google 日曆</button>
     <div class="toast" id="toast"></div>
 
-    <h2>今天的行程 <button id="refresh" class="small secondary">重新整理</button></h2>
+    <div class="daynav">
+      <button id="prevDay" class="secondary" title="前一天" aria-label="前一天">◀</button>
+      <input id="viewDate" type="date" aria-label="選日期">
+      <button id="nextDay" class="secondary" title="後一天" aria-label="後一天">▶</button>
+    </div>
+    <h2><span id="dayTitle">今天的行程</span> <span style="display:flex;gap:8px"><button id="goToday" class="small secondary" hidden>回今天</button><button id="refresh" class="small secondary">重新整理</button></span></h2>
     <div class="card" id="today"><div class="empty">載入中…</div></div>
     <div class="btns">
       <button id="speak">🔊 語音播報</button>
@@ -216,6 +226,7 @@ $('add').onclick = async () => {
     await gapi(API, { method: 'POST', body: JSON.stringify(body) });
     $('toast').textContent = `✓ 已加入：${title}`;
     $('text').value = ''; $('title').value = ''; $('time').value = '';
+    viewDate = new Date(Y, M-1, D);  // 跳到剛加入的那一天
     loadToday();
   } catch (err) {
     alert('新增失敗：' + err.message);
@@ -225,10 +236,47 @@ $('add').onclick = async () => {
   }
 };
 
-// ---------- 今天的行程 ----------
+// ---------- 行程（可以往前往後看）----------
 let todayEvents = [];
+let viewDate = new Date(); viewDate.setHours(0,0,0,0);
+let loadSeq = 0;
+const isToday = d => ymd(d) === ymd(new Date());
+function dayLabel(d) {
+  const diff = Math.round((d - new Date(new Date().setHours(0,0,0,0))) / 86400000);
+  const rel = { '-2':'前天', '-1':'昨天', '0':'今天', '1':'明天', '2':'後天' }[diff];
+  const md = `${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`;
+  return rel ? (rel === '今天' ? '今天' : `${rel} ${md}`) : md;
+}
+function shiftDay(n) { viewDate = new Date(viewDate); viewDate.setDate(viewDate.getDate() + n); loadToday(); }
+$('prevDay').onclick = () => shiftDay(-1);
+$('nextDay').onclick = () => shiftDay(1);
+$('goToday').onclick = () => { viewDate = new Date(); viewDate.setHours(0,0,0,0); loadToday(); };
+$('viewDate').onchange = () => {
+  const v = $('viewDate').value; if (!v) return;
+  const [y, m, d] = v.split('-').map(Number); viewDate = new Date(y, m-1, d); loadToday();
+};
+// 手機左右滑動也可以換日
+(() => {
+  let x0 = null, y0 = 0;
+  const box = $('today');
+  box.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftDay(dx < 0 ? 1 : -1);
+  });
+})();
+function showDayHeader() {
+  const label = dayLabel(viewDate);
+  $('dayTitle').textContent = label === '今天' ? '今天的行程' : `${label} 的行程`;
+  $('viewDate').value = ymd(viewDate);
+  $('goToday').hidden = isToday(viewDate);
+}
 async function loadToday() {
-  const start = new Date(); start.setHours(0,0,0,0);
+  const my = ++loadSeq;
+  showDayHeader();
+  $('today').innerHTML = '<div class="empty">載入中…</div>';
+  const start = new Date(viewDate); start.setHours(0,0,0,0);
   const end = new Date(start); end.setDate(end.getDate() + 1);
   const q = new URLSearchParams({ timeMin: start.toISOString(), timeMax: end.toISOString(), singleEvents: 'true', orderBy: 'startTime' });
   try {
@@ -241,9 +289,11 @@ async function loadToday() {
         .then(d => (d.items || []).map(e => ({ ...e, _color: c.backgroundColor })))
         .catch(() => [])  // 某個日曆讀不到就略過
     ));
+    if (my !== loadSeq) return;  // 已經換到別天了
     todayEvents = mergeEvents(results.flat());
     renderToday();
   } catch (err) {
+    if (my !== loadSeq) return;
     $('today').innerHTML = `<div class="empty">讀取失敗：${err.message}</div>`;
   }
 }
@@ -270,7 +320,7 @@ function mergeEvents(items) {
 function renderToday() {
   const box = $('today');
   box.innerHTML = '';
-  if (!todayEvents.length) { box.innerHTML = '<div class="empty">今天沒有行程 🎉</div>'; return; }
+  if (!todayEvents.length) { box.innerHTML = `<div class="empty">${isToday(viewDate) ? '今天' : '這天'}沒有行程 🎉</div>`; return; }
   for (const e of todayEvents) {
     const row = document.createElement('div'); row.className = 'ev';
     const t = document.createElement('div'); t.className = 't';
@@ -290,15 +340,17 @@ function spokenTime(d) {
 }
 function buildSpeech(events, now = new Date()) {
   const wd = '日一二三四五六'[now.getDay()];
-  let s = `今天是${now.getMonth()+1}月${now.getDate()}日，星期${wd}。`;
-  if (!events.length) return s + '今天沒有行程。';
-  s += `今天有${events.length}個行程。`;
+  const lab = dayLabel(now).replace(/\s.*$/, '');
+  const word = /^[前昨今明後]/.test(lab) ? lab : '這天';
+  let s = `${word === '今天' ? '今天是' : word + '，'}${now.getMonth()+1}月${now.getDate()}日，星期${wd}。`;
+  if (!events.length) return s + `${word}沒有行程。`;
+  s += `${word}有${events.length}個行程。`;
   for (const e of events) s += (e.time ? `${spokenTime(e.time)}，` : '全天，') + `${e.title}。`;
   return s;
 }
 $('speak').onclick = () => {
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(buildSpeech(todayEvents));
+  const u = new SpeechSynthesisUtterance(buildSpeech(todayEvents, viewDate));
   u.lang = 'zh-TW';
   const v = speechSynthesis.getVoices().find(v => v.lang === 'zh-TW');
   if (v) u.voice = v;
