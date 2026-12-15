@@ -42,6 +42,7 @@
   .ev { align-items:baseline; }
   .ev.can { cursor:pointer; }
   .ev.can:active { opacity:.6; }
+  .ev .n { flex:1; min-width:0; overflow-wrap:anywhere; word-break:break-word; }
   .ev .lock { color:var(--muted); font-size:19px; margin-left:auto; flex-shrink:0; }
   .edit { padding:6px 0 14px; border-bottom:1px solid var(--border); }
   .edit .two { display:flex; gap:8px; }
@@ -329,7 +330,7 @@ function renderToday() {
     const row = document.createElement('div'); row.className = 'ev';
     const t = document.createElement('div'); t.className = 't';
     t.textContent = e.time ? `${pad(e.time.getHours())}:${pad(e.time.getMinutes())}` : '全天';
-    const n = document.createElement('div'); n.textContent = e.title;
+    const n = document.createElement('div'); n.className = 'n'; n.textContent = e.title;
     if (e.color) n.style.cssText = `border-left:4px solid ${e.color};padding-left:8px`;
     if (e.canEdit) { row.classList.add('can'); row.title = '點一下修改'; row.onclick = () => openEdit(e, row); }
     else row.dataset.lock = '1';
