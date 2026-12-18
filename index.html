@@ -50,49 +50,84 @@
   .daynav input { flex:1; min-width:0; font-size:22px; padding:8px; border-radius:10px;
     border:1px solid var(--border); background:var(--card); color:var(--fg); }
 
-  /* ===== 粉彩大圓角卡片風格（跟單字本同一套，使用者 2026-12-18）===== */
-  :root { --bg:#fbf3e4; --card:#fffaf1; --fg:#1c1c1e; --muted:#5a5550; --accent:#1c1c1e; --border:#efe3cf; --ok:#2a8f7f;
-    --butter:#ffe7a3; --peach:#fddcc4; --pink:#f9bcc5; --lav:#dddbff; --teal:#2f8f7d; --orange:#f7b84a; }
+  /* ===== 白底＋可愛圓滾角色風格（使用者 2026-12-18 給的參考圖）===== */
+  :root { --bg:#ffffff; --card:#fff; --fg:#111; --muted:#6b6b72; --accent:#111; --border:#ececf0; --ok:#1f8a5b;
+    --yellow:#ffd23f; --cream:#fff6d9; --pink:#ff9ec7; --lav:#f3f1ff; --purple:#8b7bff; }
   body { font-weight:500; }
   textarea, input { font-family:inherit; }
-  header { display:flex; justify-content:space-between; align-items:center; margin:18px 4px 16px; }
-  header .hi { font-size:22px; font-weight:700; }
-  header .hd { font-size:19px; color:var(--muted); }
-  h1 { font-size:44px; font-weight:800; margin:4px 0 0; line-height:1.1; }
-  header .logo { width:64px; height:64px; border-radius:50%; background:var(--orange); display:grid; place-items:center; font-size:32px; border:4px solid #fff; flex:none; }
-  .pane { border-radius:32px; padding:18px; margin-top:14px; }
-  .pane.add { background:var(--butter); }
+  header { text-align:center; margin:8px 0 18px; }
+  header svg { display:block; width:100%; max-width:420px; height:auto; margin:0 auto; }
+  h1 { font-size:48px; font-weight:900; margin:4px 0 2px; letter-spacing:-.01em; }
+  header .hi { font-size:22px; color:var(--muted); }
+  header .hd { display:inline-block; margin-top:10px; font-size:20px; font-weight:800; background:var(--fg); color:#fff; border-radius:999px; padding:4px 16px; }
+  .pane { border-radius:32px; padding:18px; margin-top:16px; }
+  .pane.add { background:var(--cream); }
   .pane.day { background:var(--lav); }
-  textarea { border:0; border-radius:24px; padding:16px 20px; background:#fff; }
-  textarea:focus, .row input:focus, .daynav input:focus { outline:3px solid var(--fg); }
-  .card { border:0; border-radius:24px; background:rgba(255,255,255,.6); }
-  .row input { border:0; border-radius:999px; padding:8px 16px; background:#fff; }
-  .row input[type=checkbox] { accent-color:var(--teal); }
-  button { border-radius:999px; background:var(--fg); color:#fff; font-weight:700; }
-  button.secondary { background:#fff; color:var(--fg); border:0; }
-  button.small { border-radius:999px; padding:6px 16px; }
-  .toast { color:var(--teal); font-weight:700; }
+  textarea { border:2px solid var(--fg); border-radius:24px; padding:16px 20px; background:#fff; }
+  textarea:focus, .row input:focus, .daynav input:focus { outline:3px solid var(--yellow); }
+  .card { border:0; border-radius:24px; background:#fff; }
+  .row input { border:0; border-radius:999px; padding:8px 16px; background:var(--lav); }
+  .row input[type=checkbox] { accent-color:var(--fg); }
+  button { border-radius:999px; background:var(--fg); color:#fff; font-weight:800; }
+  button.secondary { background:#fff; color:var(--fg); border:2px solid var(--fg); }
+  button.small { border-radius:999px; padding:4px 14px; }
+  #add { padding:16px; }
+  .toast { color:var(--ok); font-weight:800; }
   .daynav { margin-top:0; }
-  .daynav button { border-radius:999px; padding:8px 18px; }
-  .daynav input { border:0; border-radius:999px; padding:8px 16px; background:#fff; text-align:center; }
-  h2 { margin:16px 2px 4px; font-weight:800; }
-  #today { background:transparent; padding:0; margin-top:8px; }
-  .ev { background:#fff; border:0 !important; border-radius:24px; padding:14px 18px; margin-bottom:8px; }
-  .ev .t { color:var(--teal); font-weight:800; }
+  .daynav button { border-radius:50%; width:52px; height:52px; padding:0; background:var(--fg); color:#fff; border:0; }
+  .daynav input { border:0; border-radius:999px; padding:8px 16px; background:#fff; text-align:center; font-weight:700; }
+  h2 { margin:16px 2px 4px; font-weight:900; }
+  #today { background:transparent; padding:0; margin-top:8px; border:0; }
+  .ev { background:#fff; border:0 !important; border-radius:24px; padding:12px 16px; margin-bottom:8px; align-items:center !important; box-shadow:0 2px 0 rgba(17,17,17,.06); }
+  .ev .t { width:auto; min-width:96px; text-align:center; color:var(--fg); font-weight:800; background:var(--yellow); border-radius:999px; padding:2px 12px; font-size:23px; }
   .edit { background:#fff; border:0; border-radius:24px; padding:10px 16px 14px; margin:-4px 0 8px; }
-  .edit .row input { background:var(--bg); }
-  .empty { background:rgba(255,255,255,.6); border-radius:24px; padding:16px 18px; }
+  .empty { background:#fff; border-radius:24px; padding:16px 18px; text-align:center; }
   .btns { flex-direction:row; gap:10px; }
   .btns button { margin-top:14px; }
-  #signedOut { background:var(--peach); border-radius:32px; padding:22px; }
+  #speak { background:var(--yellow); color:var(--fg); }
+  #signedOut { background:var(--cream); border-radius:32px; padding:22px; text-align:center; }
   #signedOut button { margin-top:0; }
+  .blob { transform-origin:center; animation:bob 3.2s ease-in-out infinite; }
+  .blob.b2 { animation-delay:-1.1s; } .blob.b3 { animation-delay:-2.2s; }
+  @keyframes bob { 50% { transform:translateY(-6px); } }
+  @media (prefers-reduced-motion: reduce) { .blob { animation:none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div><div class="hi">Hi 👋 打一句話就記好行程</div><div class="hd" id="hdate"></div><h1>快記行事曆</h1></div>
-    <div class="logo">📅</div>
+    <svg viewBox="0 0 420 220" role="img" aria-label="三隻笑咪咪的小圓團">
+      <!-- 星星、線條 -->
+      <path d="M48 150 l6 -16 l6 16 l16 6 l-16 6 l-6 16 l-6 -16 l-16 -6z" fill="#8b7bff"/>
+      <path d="M352 40 l4 -11 l4 11 l11 4 l-11 4 l-4 11 l-4 -11 l-11 -4z" fill="#ffd23f"/>
+      <path d="M372 170 l3 -8 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3z" fill="#111"/>
+      <path d="M300 200 q20 -18 40 0 t40 0" fill="none" stroke="#ff9ec7" stroke-width="6" stroke-linecap="round"/>
+      <!-- 黑色小團 -->
+      <g class="blob b2">
+        <path d="M70 40 q30 -28 60 0 q22 24 -4 52 q-26 22 -56 0 q-24 -26 0 -52z" fill="#111"/>
+        <path d="M86 64 q6 -7 12 0 M106 64 q6 -7 12 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+        <path d="M96 76 q6 6 12 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      </g>
+      <!-- 黃色雲朵團（主角） -->
+      <g class="blob">
+        <g fill="#ffd23f">
+          <circle cx="210" cy="118" r="62"/><circle cx="160" cy="92" r="34"/><circle cx="210" cy="56" r="34"/>
+          <circle cx="262" cy="90" r="34"/><circle cx="268" cy="146" r="32"/><circle cx="156" cy="146" r="32"/><circle cx="210" cy="176" r="30"/>
+        </g>
+        <path d="M184 112 q10 -11 20 0 M218 112 q10 -11 20 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+        <path d="M196 134 q15 14 30 0" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="178" cy="130" r="7" fill="#ff9ec7" opacity=".8"/><circle cx="244" cy="130" r="7" fill="#ff9ec7" opacity=".8"/>
+      </g>
+      <!-- 粉紅小團 -->
+      <g class="blob b3">
+        <path d="M312 100 q34 -16 52 12 q14 32 -16 46 q-34 12 -48 -14 q-12 -30 12 -44z" fill="#ff9ec7"/>
+        <circle cx="326" cy="126" r="4" fill="#111"/><circle cx="346" cy="124" r="4" fill="#111"/>
+        <path d="M330 138 q7 6 14 0" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+      </g>
+    </svg>
+    <h1>快記行事曆</h1>
+    <div class="hi">打一句話，就記好行程 ✨</div>
+    <div class="hd" id="hdate"></div>
   </header>
 
   <div id="signedOut">
