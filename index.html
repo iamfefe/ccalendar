@@ -8,9 +8,6 @@
 <script src="https://accounts.google.com/gsi/client" async></script>
 <style>
   :root { --bg:#f5f5f7; --card:#fff; --fg:#1d1d1f; --muted:#6e6e73; --accent:#007aff; --border:#d2d2d7; --ok:#34c759; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#000; --card:#1c1c1e; --fg:#f5f5f7; --muted:#98989d; --accent:#0a84ff; --border:#38383a; --ok:#30d158; }
-  }
   * { box-sizing:border-box; }
   body { margin:0; font-size:26px; background:var(--bg); color:var(--fg);
     font-family:-apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif;
@@ -52,11 +49,51 @@
   .daynav button.go { flex:1; }
   .daynav input { flex:1; min-width:0; font-size:22px; padding:8px; border-radius:10px;
     border:1px solid var(--border); background:var(--card); color:var(--fg); }
+
+  /* ===== 粉彩大圓角卡片風格（跟單字本同一套，使用者 2026-12-18）===== */
+  :root { --bg:#fbf3e4; --card:#fffaf1; --fg:#1c1c1e; --muted:#5a5550; --accent:#1c1c1e; --border:#efe3cf; --ok:#2a8f7f;
+    --butter:#ffe7a3; --peach:#fddcc4; --pink:#f9bcc5; --lav:#dddbff; --teal:#2f8f7d; --orange:#f7b84a; }
+  body { font-weight:500; }
+  textarea, input { font-family:inherit; }
+  header { display:flex; justify-content:space-between; align-items:center; margin:18px 4px 16px; }
+  header .hi { font-size:22px; font-weight:700; }
+  header .hd { font-size:19px; color:var(--muted); }
+  h1 { font-size:44px; font-weight:800; margin:4px 0 0; line-height:1.1; }
+  header .logo { width:64px; height:64px; border-radius:50%; background:var(--orange); display:grid; place-items:center; font-size:32px; border:4px solid #fff; flex:none; }
+  .pane { border-radius:32px; padding:18px; margin-top:14px; }
+  .pane.add { background:var(--butter); }
+  .pane.day { background:var(--lav); }
+  textarea { border:0; border-radius:24px; padding:16px 20px; background:#fff; }
+  textarea:focus, .row input:focus, .daynav input:focus { outline:3px solid var(--fg); }
+  .card { border:0; border-radius:24px; background:rgba(255,255,255,.6); }
+  .row input { border:0; border-radius:999px; padding:8px 16px; background:#fff; }
+  .row input[type=checkbox] { accent-color:var(--teal); }
+  button { border-radius:999px; background:var(--fg); color:#fff; font-weight:700; }
+  button.secondary { background:#fff; color:var(--fg); border:0; }
+  button.small { border-radius:999px; padding:6px 16px; }
+  .toast { color:var(--teal); font-weight:700; }
+  .daynav { margin-top:0; }
+  .daynav button { border-radius:999px; padding:8px 18px; }
+  .daynav input { border:0; border-radius:999px; padding:8px 16px; background:#fff; text-align:center; }
+  h2 { margin:16px 2px 4px; font-weight:800; }
+  #today { background:transparent; padding:0; margin-top:8px; }
+  .ev { background:#fff; border:0 !important; border-radius:24px; padding:14px 18px; margin-bottom:8px; }
+  .ev .t { color:var(--teal); font-weight:800; }
+  .edit { background:#fff; border:0; border-radius:24px; padding:10px 16px 14px; margin:-4px 0 8px; }
+  .edit .row input { background:var(--bg); }
+  .empty { background:rgba(255,255,255,.6); border-radius:24px; padding:16px 18px; }
+  .btns { flex-direction:row; gap:10px; }
+  .btns button { margin-top:14px; }
+  #signedOut { background:var(--peach); border-radius:32px; padding:22px; }
+  #signedOut button { margin-top:0; }
 </style>
 </head>
 <body>
 <main>
-  <h1>快記行事曆</h1>
+  <header>
+    <div><div class="hi">Hi 👋 打一句話就記好行程</div><div class="hd" id="hdate"></div><h1>快記行事曆</h1></div>
+    <div class="logo">📅</div>
+  </header>
 
   <div id="signedOut">
     <button id="signin">登入 Google 日曆</button>
@@ -64,6 +101,7 @@
   </div>
 
   <div id="signedIn" hidden>
+    <div class="pane add">
     <textarea id="text" rows="2" placeholder="12/5 15:00 看牙醫"></textarea>
 
     <div class="card">
@@ -76,6 +114,9 @@
 
     <button id="add">加入 Google 日曆</button>
     <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="pane day">
 
     <div class="daynav">
       <button id="prevDay" class="secondary" title="前一天" aria-label="前一天">◀</button>
@@ -88,10 +129,12 @@
       <button id="speak">🔊 語音播報</button>
       <button id="stop" class="secondary">停止</button>
     </div>
+    </div>
   </div>
 </main>
 
 <script>
+{ const d = new Date(); document.getElementById('hdate').textContent = `${d.getMonth() + 1} 月 ${d.getDate()} 日・星期${'日一二三四五六'[d.getDay()]}`; }
 // ===== 設定：貼上你在 Google Cloud 建立的 OAuth 用戶端 ID =====
 const CLIENT_ID = '158710260245-sp68kdojoefehe08o4bt573cur0m0aka.apps.googleusercontent.com';
 const SCOPE = 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly';
