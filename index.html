@@ -85,6 +85,7 @@
   .btns { flex-direction:row; gap:10px; }
   .btns button { margin-top:14px; }
   #speak { background:var(--yellow); color:var(--fg); }
+  .edit .e-del { background:#fff; color:#d6453d; border:2px solid #d6453d; margin-top:10px; }
   #signedOut { background:var(--cream); border-radius:32px; padding:22px; text-align:center; }
   #signedOut button { margin-top:0; }
   .blob { transform-origin:center; animation:bob 3.2s ease-in-out infinite; }
@@ -280,6 +281,7 @@ async function gapi(url, opts = {}) {
     return new Promise((ok, fail) => signIn(() => gapi(url, opts).then(ok, fail)));
   }
   if (!res.ok) throw new Error(await res.text());
+  if (res.status === 204) return null;   // 刪除成功沒有內容
   return res.json();
 }
 
@@ -388,7 +390,7 @@ function mergeEvents(items) {
       time: e.start.dateTime ? new Date(e.start.dateTime) : null,
       end: e.end && e.end.dateTime ? new Date(e.end.dateTime) : null,
       date: e.start.date || '', endDate: e.end && e.end.date || '',
-      color: e._color, id: e.id, cal: e._cal,
+      color: e._color, id: e.id, cal: e._cal, recurring: !!e.recurringEventId,
       canEdit: e._canEdit && !e.locked && (!e.organizer || e.organizer.self || e.guestsCanModify === true)
     }))
     .sort((a, b) => b.canEdit - a.canEdit)  // 重複的事件留下可以改的那一個
@@ -430,7 +432,8 @@ function openEdit(e, row) {
     <div class="row"><label>時間</label><input class="e-time" type="time"></div>
     <div class="row"><label>長度</label><input class="e-dur" type="number" min="5" step="15"><span style="color:var(--muted)">分鐘</span></div>
     <div class="row"><label>全天</label><input class="e-allday" type="checkbox" style="flex:none"></div>
-    <div class="two"><button class="e-save">儲存修改</button><button class="e-cancel secondary">取消</button></div>`;
+    <div class="two"><button class="e-save">儲存修改</button><button class="e-cancel secondary">取消</button></div>
+    <button class="e-del">🗑 刪除這個行程</button>`;
   const q = c => f.querySelector(c);
   q('.e-title').value = e.title === '（無標題）' ? '' : e.title;
   q('.e-date').value = e.time ? ymd(e.time) : e.date;
@@ -439,6 +442,20 @@ function openEdit(e, row) {
   q('.e-allday').checked = !e.time;
   q('.e-time').oninput = () => { if (q('.e-time').value) q('.e-allday').checked = false; };
   q('.e-cancel').onclick = () => f.remove();
+  // 刪除行程（使用者 2026-12-18）；重複行程只刪這一次
+  q('.e-del').onclick = async () => {
+    if (!confirm(`確定要刪除「${e.title}」嗎？${e.recurring ? '\n（這是重複行程，只會刪掉這一天這一次）' : '\n刪掉後 30 天內可以到 Google 日曆的垃圾桶救回來。'}`)) return;
+    q('.e-del').disabled = true; q('.e-del').textContent = '刪除中…';
+    try {
+      await gapi(`${BASE}/calendars/${encodeURIComponent(e.cal || 'primary')}/events/${encodeURIComponent(e.id)}`, { method: 'DELETE' });
+      $('toast').textContent = `✓ 已刪除：${e.title}`;
+      setTimeout(() => $('toast').textContent = '', 3000);
+      loadToday();
+    } catch (err) {
+      alert('刪除失敗：' + err.message);
+      q('.e-del').disabled = false; q('.e-del').textContent = '🗑 刪除這個行程';
+    }
+  };
   q('.e-save').onclick = async () => {
     const title = q('.e-title').value.trim() || '新事件';
     const date = q('.e-date').value || ymd(viewDate);
